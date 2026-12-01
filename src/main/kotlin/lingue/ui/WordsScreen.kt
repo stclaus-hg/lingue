@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +47,7 @@ fun WordsScreen(words: WordRepository, onChanged: () -> Unit) {
     var term by remember { mutableStateOf("") }
     var translation by remember { mutableStateOf("") }
     var example by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
     fun refresh() {
@@ -131,19 +135,38 @@ fun WordsScreen(words: WordRepository, onChanged: () -> Unit) {
         HorizontalDivider()
         Spacer(Modifier.height(16.dp))
 
-        Text(
-            text = "${formatCount(items.size, "слово", "слова", "слов")} · " +
-                formatCount(items.size * 2, "карточка", "карточки", "карточек"),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        val shown = filterWords(items, query)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("Поиск") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(16.dp))
+            Text(
+                text = if (query.isBlank()) {
+                    "${formatCount(items.size, "слово", "слова", "слов")} · " +
+                        formatCount(items.size * 2, "карточка", "карточки", "карточек")
+                } else {
+                    "найдено ${shown.size} из ${items.size}"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Spacer(Modifier.height(12.dp))
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(items, key = { it.id }) { word ->
-                WordRow(word, cards[word.id].orEmpty()) {
-                    words.delete(word.id)
-                    refresh()
+        // One container for the whole list, so a selection can run across rows
+        // and be copied in one go.
+        SelectionContainer {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(shown, key = { it.id }) { word ->
+                    WordRow(word, cards[word.id].orEmpty()) {
+                        words.delete(word.id)
+                        refresh()
+                    }
                 }
             }
         }
@@ -167,17 +190,47 @@ private fun WordRow(word: Word, cards: List<StudyCard>, onDelete: () -> Unit) {
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = status(cards),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                val example = word.example
+                if (example != null) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = example,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                // Scheduling details and the button are not part of the word: kept
+                // out of the selection so a copied range is just the words.
+                DisableSelection {
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = status(cards),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-            TextButton(onClick = onDelete) { Text("Удалить") }
+            DisableSelection {
+                TextButton(onClick = onDelete) { Text("Удалить") }
+            }
         }
     }
 }
+
+/**
+ * The words whose term or translation contains [query], ignoring case.
+ *
+ * ё and е count as one letter: Russian is usually typed without ё, while a
+ * stored translation may carry it. The example is left out — a word should turn
+ * up for what it is, not for a sentence it happens to appear in.
+ */
+internal fun filterWords(words: List<Word>, query: String): List<Word> {
+    val needle = searchable(query.trim())
+    if (needle.isEmpty()) return words
+    return words.filter { needle in searchable(it.term) || needle in searchable(it.translation) }
+}
+
+private fun searchable(text: String): String = text.lowercase().replace('ё', 'е')
 
 /**
  * One line summarising both directions.

@@ -138,6 +138,15 @@ Every English term has a pre-generated pronunciation. Recognition cards play it
 on sight — the prompt *is* the English word. Production cards stay silent until
 the answer is graded, because speaking it first would be handing it over.
 
+## Word list
+
+The "Слова" tab adds words and lists them, newest first, each with its example
+and the state of both cards. The search field above the list narrows it as you
+type: any part of the term or the translation, ignoring case, with ё and е
+treated as one letter. The words and examples can be selected with the mouse and
+copied, across several rows at once; the card status and the delete button stay
+out of the selection, so what is copied is just the words.
+
 ## Statistics
 
 Counts, retention split by direction, and two time series: answers over the past
