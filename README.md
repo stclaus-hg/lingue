@@ -145,7 +145,9 @@ and the state of both cards. The search field above the list narrows it as you
 type: any part of the term or the translation, ignoring case, with ё and е
 treated as one letter. The words and examples can be selected with the mouse and
 copied, across several rows at once; the card status and the delete button stay
-out of the selection, so what is copied is just the words.
+out of the selection, so what is copied is just the words. As in other X11
+programs, releasing the mouse button copies the selection to the clipboard
+straight away; Ctrl+C is not needed.
 
 ## Statistics
 

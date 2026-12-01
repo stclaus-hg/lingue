@@ -159,8 +159,8 @@ fun WordsScreen(words: WordRepository, onChanged: () -> Unit) {
         Spacer(Modifier.height(12.dp))
 
         // One container for the whole list, so a selection can run across rows
-        // and be copied in one go.
-        SelectionContainer {
+        // and be copied in one go — on release, as elsewhere on X11.
+        SelectionContainer(modifier = Modifier.copySelectionOnRelease()) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(shown, key = { it.id }) { word ->
                     WordRow(word, cards[word.id].orEmpty()) {
